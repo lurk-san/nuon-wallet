@@ -59,11 +59,11 @@ body{font-family:'Zen Kaku Gothic New',sans-serif;background:var(--bg);min-heigh
 .fhead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border)}
 .fhead-title{font-size:14px;font-weight:700}
 .ftotal-badge{font-family:'Oswald',sans-serif;font-size:14px;background:var(--red-light);color:var(--red);padding:3px 10px;border-radius:10px}
-.frow{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid var(--border);gap:10px}
+.frow{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);gap:10px}
 .frow:last-child{border-bottom:none}
-.fname{flex:1;font-size:14px;border:none;outline:none;background:transparent;color:var(--text);font-family:inherit}
+.fname{flex:1;font-size:14px;border:none;outline:none;background:transparent;color:var(--text);font-family:inherit;min-height:36px;}
 .fname::placeholder{color:var(--text3)}
-.famt{font-family:'Oswald',sans-serif;font-size:16px;color:var(--red);width:100px;text-align:right;border:none;outline:none;background:transparent}
+.famt{font-family:'Oswald',sans-serif;font-size:16px;color:var(--red);width:90px;text-align:right;border:none;outline:none;background:transparent;-webkit-appearance:none;min-height:36px;}
 .famt::placeholder{color:var(--text3);font-size:14px}
 .fdel{background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:4px;border-radius:6px}
 .fdel:hover{color:var(--red);background:var(--red-light)}
@@ -1237,7 +1237,7 @@ function renderFixed(){
   data.fixed.forEach((f,i)=>{
     const row=document.createElement('div');
     row.className='frow';
-    row.innerHTML=`<input class="fname" type="text" placeholder="項目名" value="${f.name||''}" oninput="data.fixed[${i}].name=this.value;save()"><input class="famt" type="number" placeholder="金額" value="${f.amt||''}" min="0" step="1000" oninput="data.fixed[${i}].amt=parseFloat(this.value)||0;save();calc()"><button class="fdel" onclick="removeFixed(${i})">✕</button>`;
+    row.innerHTML=`<input class="fname" type="text" inputmode="text" placeholder="項目名" value="${f.name||''}" oninput="data.fixed[${i}].name=this.value;save()"><input class="famt" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="金額" value="${f.amt||''}" min="0" step="1000" oninput="data.fixed[${i}].amt=parseFloat(this.value)||0;save();calc()"><button class="fdel" onclick="removeFixed(${i})">✕</button>`;
     list.appendChild(row);
   });
   document.getElementById('fixed-badge').textContent=fmt(getFixedTotal());

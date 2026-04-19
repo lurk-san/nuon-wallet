@@ -238,6 +238,7 @@ body{font-family:'Zen Kaku Gothic New',sans-serif;background:var(--bg);min-heigh
   <div class="header">
     <canvas id="nuon-canvas-home" onclick="nuonPop()"
       style="width:240px;height:240px;cursor:pointer;transition:transform 0.2s;display:inline-block;"></canvas>
+    <div style="text-align:center;margin-bottom:4px;"><span id="sync-badge" style="font-size:11px;color:rgba(255,255,255,0.8);"></span></div>
     <div class="month-row">
       <div class="month-badge" id="month-label">---</div>
       <div style="color:rgba(255,255,255,0.5);font-size:13px;">›</div>
@@ -656,7 +657,73 @@ try{
 
 let lastSaving = 0;
 let currentPart = 'head';
-function save(){ try{localStorage.setItem('nuon_wallet3',JSON.stringify(data));}catch(e){} }
+
+// ============================================================
+// Google Sheets 連携
+// ============================================================
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwODtJMqqvAXZJplVcZNITsliegTrmbq4YAWo_41IaJEkx-oSw2y-n_5PIK2l7JpWtW/exec';
+let isOnline = navigator.onLine;
+
+// GASからデータを読み込む
+function loadFromSheets() {
+  if(!isOnline) return Promise.resolve(null);
+  return fetch(GAS_URL + '?action=getData&callback=cb&t=' + Date.now())
+    .then(r => r.text())
+    .then(text => {
+      // JSONP形式 cb({...}) をパース
+      const json = text.replace(/^cb\(/, '').replace(/\)$/, '');
+      return JSON.parse(json);
+    })
+    .catch(() => null);
+}
+
+// GASにデータを保存
+function saveToSheets() {
+  if(!isOnline) return;
+  const payload = {
+    dayLogs:  data.dayLogs  || [],
+    wishlist: data.wishlist || [],
+    fixed:    data.fixed    || [],
+    config:   { budget: data.budget || 0 }
+  };
+  fetch(GAS_URL + '?action=saveData&callback=cb&data=' + encodeURIComponent(JSON.stringify(payload)))
+    .catch(() => {}); // エラーは無視（オフライン時など）
+}
+
+// オンライン状態を監視
+window.addEventListener('online',  () => { isOnline = true;  syncFromSheets(); });
+window.addEventListener('offline', () => { isOnline = false; });
+
+// Sheetsからデータを同期してアプリに反映
+function syncFromSheets() {
+  const syncBadge = document.getElementById('sync-badge');
+  if(syncBadge) syncBadge.textContent = '🔄 同期中...';
+  loadFromSheets().then(sheetData => {
+    if(!sheetData) {
+      if(syncBadge) syncBadge.textContent = '📴 オフライン';
+      return;
+    }
+    // シートのデータをマージ（シートを優先）
+    if(sheetData.dayLogs  && sheetData.dayLogs.length  > 0) data.dayLogs  = sheetData.dayLogs;
+    if(sheetData.wishlist && sheetData.wishlist.length > 0) data.wishlist = sheetData.wishlist;
+    if(sheetData.fixed    && sheetData.fixed.length    > 0) data.fixed    = sheetData.fixed;
+    if(sheetData.config   && sheetData.config.budget)       data.budget   = Number(sheetData.config.budget) || 0;
+    save();
+    // 画面を更新
+    renderFixed();
+    calc();
+    renderWishlist();
+    renderHomeWish();
+    renderLogPage();
+    updateTotalSaving();
+    if(syncBadge) syncBadge.textContent = '✅ 同期済み';
+    setTimeout(() => { if(syncBadge) syncBadge.textContent = ''; }, 3000);
+  });
+}
+function save(){
+  try{localStorage.setItem('nuon_wallet3',JSON.stringify(data));}catch(e){}
+  saveToSheets(); // Sheetsにも同期
+}
 function fmt(n){ return '¥'+Math.round(n).toLocaleString(); }
 
 function showPage(p){
